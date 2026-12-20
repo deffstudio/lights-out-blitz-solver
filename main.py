@@ -120,26 +120,36 @@ def solve_board(h, w, grid):
         if (res & op).bit_count() & 1:
             x0 |= 1 << pcol
 
-    # Evaluate x0 and all nullspace shifts
-    def count_presses(first):
-        p = first
-        cnt = p.bit_count()
-        c0 = rows[0] ^ p ^ ((p << 1) & mask) ^ (p >> 1)
+    # Evaluate x0 (fast path when nullspace is empty, else Gray-code scan)
+    p = x0
+    best = p.bit_count()
+    c0 = rows[0] ^ p ^ ((p << 1) & mask) ^ (p >> 1)
+    c1 = p
+    for idx in range(1, r):
+        p = c0
+        best += p.bit_count()
+        c0 = rows[idx] ^ p ^ ((p << 1) & mask) ^ (p >> 1) ^ c1
         c1 = p
-        for idx in range(1, r):
-            p = c0
-            cnt += p.bit_count()
-            c0 = rows[idx] ^ p ^ ((p << 1) & mask) ^ (p >> 1) ^ c1
-            c1 = p
-        return cnt
 
-    best = count_presses(x0)
-    cur_x0 = x0
-    for d in deltas:
-        cur_x0 ^= d
-        val = count_presses(cur_x0)
-        if val < best:
-            best = val
+    if deltas:
+        cur_x0 = x0
+        for d in deltas:
+            cur_x0 ^= d
+            p = cur_x0
+            cnt = p.bit_count()
+            if cnt >= best:
+                continue
+            c0 = rows[0] ^ p ^ ((p << 1) & mask) ^ (p >> 1)
+            c1 = p
+            for idx in range(1, r):
+                p = c0
+                cnt += p.bit_count()
+                if cnt >= best:
+                    break
+                c0 = rows[idx] ^ p ^ ((p << 1) & mask) ^ (p >> 1) ^ c1
+                c1 = p
+            else:
+                best = cnt
     return best
 
 
